@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Chat App</title>
+    <style>
+        /* General layout */
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Navbar on top */
+        .navbar {
+            background-color: #333;
+            color: white;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Main content area */
+        .main {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 50px);
+        }
+
+        /* Sidebar on left */
+        .sidebar {
+            width: 250px;
+            background-color: #f1f1f1;
+            padding: 10px;
+            overflow-y: auto;
+            border-right: 1px solid #ccc;
+        }
+
+        .chat-list-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            background-color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .chat-list-item:hover {
+            background-color: #ddd;
+        }
+
+        /* Chat window on right */
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            background-color: #fafafa;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .message {
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 10px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        /* User message (you) */
+        .message.user {
+            background-color: #d4f8d4;
+            /* light green */
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        /* Other message */
+        .message.other {
+            background-color: #cce0ff;
+            /* light blue */
+            align-self: flex-start;
+            text-align: left;
+        }
+
+        /* Input area */
+        .input-area {
+            display: flex;
+            margin-top: 10px;
+        }
+
+        .input-area input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .input-area button {
+            padding: 8px 12px;
+            margin-left: 5px;
+            border-radius: 5px;
+            border: none;
+            background-color: #333;
+            color: white;
+            cursor: pointer;
+        }
+
+        .input-area button:hover {
+            background-color: #555;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <div class="navbar">
+        <div class="user-info">
+            Logged in as: <span id="username">User</span>
+        </div>
+        <div class="settings">
+            <button id="settings-btn">Settings</button>
+            <button id="logout-btn">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main content: sidebar + chat window -->
+    <div class="main">
+        <!-- Left sidebar: chat list -->
+        <div class="sidebar">
+            <input type="text" id="search-user" placeholder="Search user or group...">
+            <div id="chat-list">
+                <!-- Chat items will be inserted here dynamically -->
+            </div>
+        </div>
+
+        <!-- Right chat window -->
+        <div class="chat-window">
+            <div class="messages" id="messages">
+                <!-- Messages will appear here -->
+            </div>
+            <div class="input-area">
+                <input type="text" id="message-input" placeholder="Type a message...">
+                <button id="send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // --------------------------
+        // Example JWT token (replace with real one from login)
+        // --------------------------
+        const JWT_TOKEN = "<YOUR_ACCESS_TOKEN>";
+
+        // WebSocket URL (replace room_name dynamically)
+        const ROOM_NAME = "private_1_2"; // example
+        const ws_url = `ws://localhost:8000/ws/chat/${ROOM_NAME}/?token=${JWT_TOKEN}`;
+        const socket = new WebSocket(ws_url);
+
+        // Get messages container
+        const messagesContainer = document.getElementById("messages");
+
+        // Send button
+        const sendBtn = document.getElementById("send-btn");
+        const messageInput = document.getElementById("message-input");
+
+        // --------------------------
+        // WebSocket events
+        // --------------------------
+        socket.onopen = function (e) {
+            console.log("Connected to chat server via WebSocket");
+        };
+
+        socket.onmessage = function (e) {
+            const data = JSON.parse(e.data);
+            // Determine if message is from current user
+            const isUser = data.sender_email === "<YOUR_EMAIL>";
+            const msgDiv = document.createElement("div");
+            msgDiv.classList.add("message");
+            msgDiv.classList.add(isUser ? "user" : "other");
+            msgDiv.innerText = data.message;
+            messagesContainer.appendChild(msgDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        };
+
+        socket.onclose = function (e) {
+            console.log("WebSocket closed");
+        };
+
+        // --------------------------
+        // Send message
+        // --------------------------
+        sendBtn.onclick = function () {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            // Example payload
+            const payload = {
+                message: message,
+                message_type: "text",
+            };
+            socket.send(JSON.stringify(payload));
+            messageInput.value = "";
+        };
+
+        messageInput.addEventListener("keyup", function (event) {
+            if (event.key === "Enter") {
+                sendBtn.click();
+            }
+        });
+
+        // --------------------------
+        // Chat list (sidebar) example
+        // --------------------------
+        const chatList = document.getElementById("chat-list");
+        const exampleChats = [
+            { id: 1, name: "Alice" },
+            { id: 2, name: "Bob" },
+            { id: 3, name: "Group Chat 1" }
+        ];
+        exampleChats.forEach(chat => {
+            const div = document.createElement("div");
+            div.classList.add("chat-list-item");
+            div.innerText = chat.name;
+            div.onclick = () => {
+                alert(`Switch to chat: ${chat.name}`);
+            };
+            chatList.appendChild(div);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,2 @@
+================================= How to run project:
+daphne -b 0.0.0.0 -p 8000 a_config.asgi:application 
